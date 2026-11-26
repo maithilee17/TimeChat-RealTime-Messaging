@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:timechat;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate.ddl-auto: create-drop
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/h2-schema.sql
+  flyway.enabled: false
+timechat:
+  workers.enabled: false
+  auth.jwt-secret: test-secret-must-be-at-least-thirty-two-bytes-long
+  scheduler.poll-ms: 60000
+  outbox.poll-ms: 60000

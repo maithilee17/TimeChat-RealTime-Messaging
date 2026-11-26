@@ -1,0 +1,45 @@
+# Operating System & IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+Thumbs.db
+
+# Environment Configurations & Secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Logs & Temporary Files
+*.log
+logs/
+scratch/
+
+# Backend Build & Packaging
+backend/target/
+**/target/
+
+# Frontend Build & Dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+**/node_modules/
+**/dist/
+**/coverage/
+
+# Testing & Automation Artifacts
+playwright-report/
+test-results/
+frontend/playwright-report/
+frontend/test-results/
+**/playwright-report/
+**/test-results/
+
+# Vite cache
+.vite/
+
+# Generated E2E screenshots
+/frontend/e2e/screenshots/

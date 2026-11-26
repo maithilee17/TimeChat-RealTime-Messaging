@@ -1,0 +1,76 @@
+name: timechat-prod
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-timechat}
+      POSTGRES_USER: ${POSTGRES_USER:-timechat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-timechat_prod_password}
+    volumes:
+      - timechat-prod-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - timechat-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-timechat}
+      POSTGRES_USER: ${POSTGRES_USER:-timechat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-timechat_prod_password}
+      JWT_SECRET: ${JWT_SECRET:-production-secret-replace-with-at-least-32-chars-key}
+      JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES:-480}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost}
+      SCHEDULER_POLL_MS: ${SCHEDULER_POLL_MS:-1000}
+      SCHEDULER_BATCH_SIZE: ${SCHEDULER_BATCH_SIZE:-25}
+      SCHEDULER_LEASE_SECONDS: ${SCHEDULER_LEASE_SECONDS:-60}
+      SCHEDULER_MAX_ATTEMPTS: ${SCHEDULER_MAX_ATTEMPTS:-5}
+      OUTBOX_POLL_MS: ${OUTBOX_POLL_MS:-500}
+      OUTBOX_BATCH_SIZE: ${OUTBOX_BATCH_SIZE:-50}
+      OUTBOX_MAX_ATTEMPTS: ${OUTBOX_MAX_ATTEMPTS:-8}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    networks:
+      - timechat-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://127.0.0.1:80/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - timechat-network
+
+networks:
+  timechat-network:
+    driver: bridge
+
+volumes:
+  timechat-prod-postgres:

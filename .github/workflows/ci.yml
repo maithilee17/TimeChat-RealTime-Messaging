@@ -1,0 +1,71 @@
+name: TimeChat CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend Quality & Verification
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Verify code formatting (Spotless)
+        run: mvn spotless:check -B
+
+      - name: Run unit & integration tests
+        run: mvn test -B
+
+      - name: Package executable Spring Boot JAR
+        run: mvn package -DskipTests -B
+
+  frontend:
+    name: Frontend Quality & Verification
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint source code (ESLint)
+        run: npm run lint
+
+      - name: Check code formatting (Prettier)
+        run: npm run format:check
+
+      - name: Run Vitest unit & component tests
+        run: npm run test
+
+      - name: Build production bundle (Vite)
+        run: npm run build
